@@ -29200,3 +29200,4 @@ uvicorn.protocols.utils.ClientDisconnected
 2026-12-06 19:23:53,900 - INFO - lvovo_app - Logging initialized successfully
 2026-12-06 19:23:55,237 - INFO - lvovo_app - Application startup: initializing resources
 2026-12-06 19:23:55,238 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:24:12,240 - INFO - lvovo_app - Database tables verified/created
