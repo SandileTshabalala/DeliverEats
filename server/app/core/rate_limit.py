@@ -198,7 +198,7 @@ def rate_limit(
 AUTH_PATHS = (
     "/api/v1/auth/login", "/api/v1/auth/register",
     "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password",
-    "/api/v1/auth/change-password",
+    "/api/v1/auth/change-password", "/api/v1/restaurant-applications",
 )
 # Called by PayFast's servers, never by browsers: must not be throttled
 WEBHOOK_PATHS = (

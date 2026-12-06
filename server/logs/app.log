@@ -29047,3 +29047,156 @@ uvicorn.protocols.utils.ClientDisconnected
 2026-12-06 17:50:53,723 - INFO - lvovo_app - Request received
 2026-12-06 17:50:55,862 - INFO - lvovo_app - Request completed
 2026-12-06 17:50:56,174 - INFO - lvovo_app - Request completed
+2026-12-06 18:35:57,663 - INFO - lvovo_app - Request received
+2026-12-06 18:35:57,684 - INFO - lvovo_app - Request received
+2026-12-06 18:35:57,695 - INFO - lvovo_app - Request received
+2026-12-06 18:35:57,733 - INFO - lvovo_app - Request received
+2026-12-06 18:35:57,736 - INFO - lvovo_app - Request received
+2026-12-06 18:35:59,993 - INFO - lvovo_app - Request completed
+2026-12-06 18:35:59,997 - INFO - lvovo_app - Request received
+2026-12-06 18:36:00,095 - INFO - lvovo_app - Request completed
+2026-12-06 18:36:00,617 - INFO - lvovo_app - Request completed
+2026-12-06 18:36:00,620 - INFO - lvovo_app - Request received
+2026-12-06 18:36:00,621 - INFO - lvovo_app - Request completed
+2026-12-06 18:36:00,998 - INFO - lvovo_app - Request completed
+2026-12-06 18:36:01,107 - INFO - lvovo_app - Request completed
+2026-12-06 18:36:01,112 - INFO - lvovo_app - Request received
+2026-12-06 18:36:01,114 - INFO - lvovo_app - Request completed
+2026-12-06 18:36:02,106 - INFO - lvovo_app - Request completed
+2026-12-06 18:59:56,949 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 18:59:56,953 - INFO - lvovo_app - Redis connections closed
+2026-12-06 18:59:57,604 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 18:59:59,413 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 18:59:59,414 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:00:18,395 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:00:21,324 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:00:21,325 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:00:21,622 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:00:22,959 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:00:22,961 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:00:39,522 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:00:42,236 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:00:42,237 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:00:42,529 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:00:43,805 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:00:43,806 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:01:00,995 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:01:04,168 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:01:04,169 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:01:04,501 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:01:05,928 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:01:05,930 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:01:22,912 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:01:26,681 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:01:26,682 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:01:27,011 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:01:28,480 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:01:28,481 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:01:46,191 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:01:49,020 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:01:49,021 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:01:49,354 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:01:50,822 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:01:50,823 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:02:08,336 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:09:44,964 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:09:44,966 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:11:42,679 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:11:42,927 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:11:44,732 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:11:44,734 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:12:01,799 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:12:49,146 - INFO - lvovo_app - Request received
+2026-12-06 19:12:49,215 - INFO - lvovo_app - Request received
+2026-12-06 19:12:49,222 - INFO - lvovo_app - Request received
+2026-12-06 19:12:49,232 - INFO - lvovo_app - Request received
+2026-12-06 19:12:49,243 - INFO - lvovo_app - Request received
+2026-12-06 19:12:51,492 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:51,495 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:51,499 - INFO - lvovo_app - Request received
+2026-12-06 19:12:51,589 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:51,933 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:51,936 - INFO - lvovo_app - Request received
+2026-12-06 19:12:51,938 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:52,484 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:52,488 - INFO - lvovo_app - Request received
+2026-12-06 19:12:52,489 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:53,793 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:55,826 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,828 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,830 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,831 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,832 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,835 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:55,836 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:55,838 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:55,840 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,841 - INFO - lvovo_app - Request received
+2026-12-06 19:12:55,842 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:55,844 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:56,396 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:56,399 - INFO - lvovo_app - Request received
+2026-12-06 19:12:56,625 - INFO - lvovo_app - Request completed
+2026-12-06 19:12:56,989 - INFO - lvovo_app - Request completed
+2026-12-06 19:14:51,200 - INFO - lvovo_app - Request received
+2026-12-06 19:14:51,203 - INFO - lvovo_app - Request received
+2026-12-06 19:14:51,205 - INFO - lvovo_app - Request received
+2026-12-06 19:14:51,206 - INFO - lvovo_app - Request completed
+2026-12-06 19:14:52,707 - INFO - lvovo_app - Request completed
+2026-12-06 19:14:54,239 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:35,007 - INFO - lvovo_app - Request received
+2026-12-06 19:15:35,012 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:35,016 - INFO - lvovo_app - Request received
+2026-12-06 19:15:35,018 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:39,351 - INFO - lvovo_app - Request received
+2026-12-06 19:15:39,355 - INFO - lvovo_app - Request received
+2026-12-06 19:15:39,358 - INFO - lvovo_app - Request received
+2026-12-06 19:15:39,359 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:39,361 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:39,363 - INFO - lvovo_app - Request received
+2026-12-06 19:15:39,366 - INFO - lvovo_app - Request received
+2026-12-06 19:15:39,368 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:39,369 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:40,685 - INFO - lvovo_app - Request completed
+2026-12-06 19:15:40,688 - INFO - lvovo_app - Request received
+2026-12-06 19:15:42,052 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:00,026 - INFO - lvovo_app - Request received
+2026-12-06 19:17:05,422 - INFO - lvovo_app - [NOTIFY not sent: no provider configured] c42e51c1-bf15-4ac3-9557-cac074537720: New restaurant application - New resta applied to join Deliver Eats. Review the application and contact name at sandile@matateni.africa.
+2026-12-06 19:17:05,424 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:18,095 - INFO - lvovo_app - Request received
+2026-12-06 19:17:24,462 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:24,629 - INFO - lvovo_app - Request received
+2026-12-06 19:17:24,720 - INFO - lvovo_app - Request received
+2026-12-06 19:17:26,855 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:26,859 - INFO - lvovo_app - Request received
+2026-12-06 19:17:27,391 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:28,661 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:28,665 - INFO - lvovo_app - Request received
+2026-12-06 19:17:30,938 - INFO - lvovo_app - Request received
+2026-12-06 19:17:31,940 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:31,943 - INFO - lvovo_app - Request received
+2026-12-06 19:17:32,305 - INFO - lvovo_app - Request completed
+2026-12-06 19:17:32,860 - INFO - lvovo_app - Request completed
+2026-12-06 19:18:02,885 - INFO - lvovo_app - Request received
+2026-12-06 19:18:06,858 - INFO - lvovo_app - Request completed
+2026-12-06 19:18:09,630 - INFO - lvovo_app - Request received
+2026-12-06 19:18:11,116 - INFO - lvovo_app - Request completed
+2026-12-06 19:18:12,986 - INFO - lvovo_app - Request received
+2026-12-06 19:18:14,294 - INFO - lvovo_app - Request completed
+2026-12-06 19:18:14,303 - INFO - lvovo_app - Request received
+2026-12-06 19:18:15,776 - INFO - lvovo_app - Request completed
+2026-12-06 19:18:28,702 - INFO - lvovo_app - Request received
+2026-12-06 19:18:31,108 - INFO - lvovo_app - Request completed
+2026-12-06 19:18:31,112 - INFO - lvovo_app - Request received
+2026-12-06 19:18:33,174 - INFO - lvovo_app - Request completed
+2026-12-06 19:23:32,180 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:23:32,181 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:23:32,535 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:23:34,124 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:23:34,125 - INFO - lvovo_app - Redis initialized successfully
+2026-12-06 19:23:50,896 - INFO - lvovo_app - Database tables verified/created
+2026-12-06 19:23:53,603 - INFO - lvovo_app - Application shutdown: cleaning up resources
+2026-12-06 19:23:53,604 - INFO - lvovo_app - Redis connections closed
+2026-12-06 19:23:53,900 - INFO - lvovo_app - Logging initialized successfully
+2026-12-06 19:23:55,237 - INFO - lvovo_app - Application startup: initializing resources
+2026-12-06 19:23:55,238 - INFO - lvovo_app - Redis initialized successfully

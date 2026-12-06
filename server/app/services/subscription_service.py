@@ -255,7 +255,7 @@ def _notify_platform_admins(db: Session, title: str, message: str) -> None:
         User.role == Role.SUPER_ADMIN, User.is_active == True  # noqa: E712
     ).all()]
     notify_many(
-        admin_ids, title, message, sms=False, email=False,
+        admin_ids, title, message, sms=False, email=True,
         button_label="View subscriptions",
         button_url=f"{settings.FRONTEND_URL.rstrip('/')}/admin/billing",
     )

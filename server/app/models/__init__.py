@@ -17,3 +17,4 @@ from .order_review import OrderReview
 from .platform_setting import PlatformSetting
 from .category import Category, RestaurantCategory
 from .promotion import Promotion
+from .restaurant_application import RestaurantApplication

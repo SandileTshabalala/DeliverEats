@@ -395,7 +395,7 @@ def update_order_status(db: Session, order_id: str, new_status: OrderStatus, ord
     # on the way, and cancelled. Delivered is an email receipt.
     shop = order.restaurant.name if order.restaurant else "the restaurant"
     if new_status == OrderStatus.PICKED_UP:
-        send_notification(order.customer_id, shop, f"Your order #{short_id(order)} is on its way to you.")
+        send_notification(order.customer_id, shop, f"Your order #{short_id(order)} is on its way to you.", email=True)
     elif new_status == OrderStatus.CANCELLED:
         paid = _refundable_payment(order)
         if paid is not None:

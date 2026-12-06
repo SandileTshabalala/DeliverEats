@@ -27,6 +27,7 @@ const AdminSettings = lazy(() => import("./pages/admin/Settings"));
 const AdminReports = lazy(() => import("./pages/admin/Reports"));
 const AdminCategories = lazy(() => import("./pages/admin/Categories"));
 const AdminOrders = lazy(() => import("./pages/admin/Orders"));
+const AdminApplications = lazy(() => import("./pages/admin/Applications"));
 const RestaurantDashboard = lazy(() => import("./pages/restaurant/Dashboard"));
 const RestaurantOrders = lazy(() => import("./pages/restaurant/Orders"));
 const RestaurantMenus = lazy(() => import("./pages/restaurant/Menus"));
@@ -106,6 +107,7 @@ export default function AppRouter() {
         <Route path="categories" element={<AdminCategories />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="restaurants" element={<AdminRestaurants />} />
+        <Route path="applications" element={<AdminApplications />} />
         <Route path="reports" element={<AdminReports />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="*" element={<NotFound home="/admin/dashboard" embedded />} />

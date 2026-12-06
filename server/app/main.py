@@ -43,6 +43,7 @@ from app.routers.reports import router as reports_router
 from app.routers.categories import router as categories_router
 from app.routers.admin_orders import router as admin_orders_router
 from app.routers.promotions import router as promotions_router
+from app.routers.restaurant_applications import router as restaurant_applications_router
 
 # Add the project root to Python path
 project_root = Path(__file__).parent.parent
@@ -228,6 +229,7 @@ app.include_router(reports_router, prefix="/api/v1")
 app.include_router(categories_router, prefix="/api/v1")
 app.include_router(admin_orders_router, prefix="/api/v1")
 app.include_router(promotions_router, prefix="/api/v1")
+app.include_router(restaurant_applications_router, prefix="/api/v1")
 
 # Uploaded restaurant logos
 from fastapi.staticfiles import StaticFiles  # noqa: E402

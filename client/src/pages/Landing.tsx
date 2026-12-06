@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import ThemeToggle from '../components/ThemeToggle';
 import { Link } from 'react-router-dom';
 import {
@@ -16,6 +16,7 @@ import { usePublicStats } from '../hooks/usePublicStats';
 import { useSite } from '../services/site';
 import { restaurantService, type Restaurant } from '../services/restaurant';
 import RestaurantCard from '../components/RestaurantCard';
+import RestaurantApplicationForm from '../components/RestaurantApplicationForm';
 import { formatRand } from '../context/CartContext';
 import { intervalLabel, publicBilling } from '../services/billing';
 import type { Plan } from '../services/billing';
@@ -85,8 +86,10 @@ const Landing = () => {
     const publicStats = usePublicStats();
     const site = useSite();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [applicationOpen, setApplicationOpen] = useState(false);
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [plans, setPlans] = useState<Plan[]>([]);
+    const closeApplication = useCallback(() => setApplicationOpen(false), []);
 
     useEffect(() => {
         restaurantService.listRestaurants().then(list => setRestaurants(list.filter(r => r.is_active))).catch(() => undefined);
@@ -312,13 +315,9 @@ const Landing = () => {
                             ))}
                         </ul>
                         <div className="flex flex-col sm:flex-row gap-4">
-                            {contact ? (
-                                <a href={contact.href} className="inline-flex items-center justify-center space-x-2 px-8 py-4 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-2xl transition-colors">
-                                    <span>Get listed: {contact.label}</span><ArrowRight size={18} />
-                                </a>
-                            ) : (
-                                <p className="text-gray-400">To list your restaurant, contact the {APP_NAME} team.</p>
-                            )}
+                            <button type="button" onClick={() => setApplicationOpen(true)} className="inline-flex items-center justify-center space-x-2 px-8 py-4 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-2xl transition-colors">
+                                <span>Apply to join</span><ArrowRight size={18} />
+                            </button>
                             <Link to="/login" className="inline-flex items-center justify-center px-8 py-4 bg-gray-900 border border-gray-800 hover:border-gray-700 text-white font-bold rounded-2xl">
                                 Restaurant sign in
                             </Link>
@@ -328,6 +327,7 @@ const Landing = () => {
                         <img src={images.ribsAndChips} alt="" loading="lazy" className="w-full h-full object-cover" />
                     </div>
                 </div>
+                {contact && <p className="mt-6 text-center text-sm text-gray-500">Prefer to talk first? <a className="font-semibold text-brand-400 hover:text-brand-300" href={contact.href}>{contact.label}</a>.</p>}
             </section>
 
             {/* Drivers */}
@@ -429,6 +429,7 @@ const Landing = () => {
                     <p>Food photos: Unsplash. Map data © OpenStreetMap contributors.</p>
                 </div>
             </footer>
+            <RestaurantApplicationForm isOpen={applicationOpen} onClose={closeApplication} />
         </div>
     );
 };

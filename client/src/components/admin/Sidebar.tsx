@@ -1,7 +1,7 @@
 import React from 'react';
 import { APP_NAME } from '../../config/brand';
 import Logo from '../Logo';
-import { FileText as ReportsIcon, Tags,
+import { FileText as ReportsIcon, Tags, ClipboardList,
     ShoppingBag
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
@@ -26,6 +26,7 @@ const navItems = [
     { name: 'Users', icon: Users, path: '/admin/users' },
     { name: 'Orders', icon: ShoppingBag, path: '/admin/orders' },
     { name: 'Restaurants', icon: Store, path: '/admin/restaurants' },
+    { name: 'Applications', icon: ClipboardList, path: '/admin/applications' },
     { name: 'Categories', icon: Tags, path: '/admin/categories' },
     { name: 'Subscriptions', icon: CreditCard, path: '/admin/billing' },
     { name: 'Reports', icon: ReportsIcon, path: '/admin/reports' },
