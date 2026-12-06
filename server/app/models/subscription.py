@@ -43,11 +43,15 @@ class RestaurantSubscription(Base):
     status = Column(String, nullable=False, default="trialing")
     current_period_end = Column(DateTime, nullable=False)
     payfast_token = Column(String, nullable=True)  # recurring billing token
+    pending_plan_id = Column(String, ForeignKey("subscription_plans.id"), nullable=True)
+    pending_plan_effective_at = Column(DateTime, nullable=True)
+    cancel_at_period_end = Column(Boolean, nullable=False, default=False, server_default="false")
     note = Column(String, nullable=True)
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
-    plan = relationship("SubscriptionPlan")
+    plan = relationship("SubscriptionPlan", foreign_keys=[plan_id])
+    pending_plan = relationship("SubscriptionPlan", foreign_keys=[pending_plan_id])
     restaurant = relationship("Restaurant", backref="subscription_rows")
 
 

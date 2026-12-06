@@ -52,6 +52,9 @@ class SubscriptionRead(BaseModel):
     enforced: bool
     grace_days: int
     plan: Optional[PlanRead] = None
+    pending_plan: Optional[PlanRead] = None
+    pending_plan_effective_at: Optional[datetime] = None
+    cancel_at_period_end: bool = False
     current_period_end: Optional[datetime] = None
     auto_renews: bool = False
     recurring_active: bool = False

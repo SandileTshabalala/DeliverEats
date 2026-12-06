@@ -186,6 +186,12 @@ const Billing = () => {
                                         <span className={clsx("px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border whitespace-nowrap", STATUS_STYLE[subscription.status])}>
                                             {STATUS_LABEL[subscription.status]}
                                         </span>
+                                        {subscription.cancel_at_period_end && (
+                                            <span className="block mt-1 text-xs font-semibold text-gray-300">Renewal cancelled</span>
+                                        )}
+                                        {subscription.pending_plan && (
+                                            <span className="block mt-1 text-xs text-brand-300">Change to {subscription.pending_plan.name} scheduled</span>
+                                        )}
                                     </td>
                                     <td className="px-5 py-4 text-gray-400 whitespace-nowrap">
                                         {formatDate(subscription.current_period_end)}

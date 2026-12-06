@@ -31,6 +31,12 @@ router = APIRouter(tags=["Billing"])
 admin_only = require_role(Role.SUPER_ADMIN)
 
 
+@router.get("/billing/plans", response_model=List[PlanRead])
+def public_billing_plans(db: Session = Depends(get_db)):
+    """Active restaurant plans and prices for the public landing page."""
+    return subs.list_plans(db)
+
+
 def _restaurant(db: Session, restaurant_id: str) -> Restaurant:
     restaurant = db.query(Restaurant).filter(Restaurant.id == restaurant_id).first()
     if not restaurant:

@@ -25,6 +25,9 @@ export interface Subscription {
     enforced: boolean;
     grace_days: number;
     plan: Plan | null;
+    pending_plan: Plan | null;
+    pending_plan_effective_at: string | null;
+    cancel_at_period_end: boolean;
     current_period_end: string | null;
     auto_renews: boolean;
     /** a PayFast debit order is running: another checkout would charge twice */
@@ -144,6 +147,10 @@ export const STATUS_STYLE: Record<SubscriptionStatus, string> = {
 export const intervalLabel = (months: number) =>
     months === 1 ? 'month' : months === 12 ? 'year' : `${months} months`;
 
+export const publicBilling = {
+    plans: async (): Promise<Plan[]> => (await api.get("/billing/plans")).data,
+};
+
 export const formatDate = (iso: string | null) =>
     iso ? serverDate(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 
@@ -183,6 +190,10 @@ export const manage = {
     billing: async (): Promise<BillingOverview> => (await api.get("/manage/billing")).data,
     subscribe: async (planId: string): Promise<{ action: 'trial_started' | 'activated' | 'checkout'; checkout_url: string | null; checkout_fields: Record<string, string> | null }> =>
         (await api.post("/manage/billing/subscribe", { plan_id: planId })).data,
+    changePlan: async (planId: string): Promise<BillingOverview> =>
+        (await api.post("/manage/billing/change-plan", { plan_id: planId })).data,
+    cancelRenewal: async (): Promise<BillingOverview> =>
+        (await api.post("/manage/billing/cancel")).data,
     billingHistory: async (): Promise<SubscriptionPayment[]> => (await api.get("/manage/billing/payments")).data,
     paymentSettings: async (): Promise<PaymentSettings> => (await api.get("/manage/payment-settings")).data,
     savePaymentSettings: async (data: Partial<PaymentSettings>): Promise<PaymentSettings> => (await api.put("/manage/payment-settings", data)).data,

@@ -32,6 +32,7 @@ const RestaurantOrders = lazy(() => import("./pages/restaurant/Orders"));
 const RestaurantMenus = lazy(() => import("./pages/restaurant/Menus"));
 const RestaurantPromotions = lazy(() => import("./pages/restaurant/Promotions"));
 const RestaurantSettings = lazy(() => import("./pages/restaurant/Settings"));
+const RestaurantSubscription = lazy(() => import("./pages/restaurant/Subscription"));
 const RestaurantTeam = lazy(() => import("./pages/restaurant/Team"));
 const RestaurantReports = lazy(() => import("./pages/restaurant/Reports"));
 const DriverDashboard = lazy(() => import("./pages/driver/Dashboard"));
@@ -124,6 +125,7 @@ export default function AppRouter() {
         <Route path="menus" element={<RestaurantMenus />} />
         <Route path="promotions" element={<RestaurantPromotions />} />
         <Route path="team" element={<RestaurantTeam />} />
+        <Route path="subscription" element={<RestaurantSubscription />} />
         <Route path="reports" element={<RestaurantReports />} />
         <Route path="settings" element={<RestaurantSettings />} />
         <Route path="payment" element={<RestaurantPaymentResult />} />

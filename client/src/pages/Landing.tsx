@@ -16,10 +16,14 @@ import { usePublicStats } from '../hooks/usePublicStats';
 import { useSite } from '../services/site';
 import { restaurantService, type Restaurant } from '../services/restaurant';
 import RestaurantCard from '../components/RestaurantCard';
+import { formatRand } from '../context/CartContext';
+import { intervalLabel, publicBilling } from '../services/billing';
+import type { Plan } from '../services/billing';
 
 const SECTIONS = [
     { id: 'how-it-works', label: 'How it works' },
     { id: 'food', label: 'Food' },
+    { id: 'pricing', label: 'Pricing' },
     { id: 'restaurants', label: 'For restaurants' },
     { id: 'drivers', label: 'Drivers' },
     { id: 'faq', label: 'FAQ' },
@@ -82,9 +86,11 @@ const Landing = () => {
     const site = useSite();
     const [menuOpen, setMenuOpen] = useState(false);
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+    const [plans, setPlans] = useState<Plan[]>([]);
 
     useEffect(() => {
         restaurantService.listRestaurants().then(list => setRestaurants(list.filter(r => r.is_active))).catch(() => undefined);
+        publicBilling.plans().then(setPlans).catch(() => undefined);
     }, []);
 
     // Categories some restaurant sells. Before any restaurant has picked one,
@@ -238,6 +244,42 @@ const Landing = () => {
                                 {restaurants.slice(0, 6).map(restaurant => <RestaurantCard key={restaurant.id} restaurant={restaurant} />)}
                             </div>
                         </div>
+                    )}
+                </div>
+            </section>
+
+            {/* Restaurant pricing */}
+            <section id="pricing" className="py-24 px-4 sm:px-6 bg-gray-900/40 border-y border-white/5">
+                <div className="max-w-7xl mx-auto space-y-12">
+                    <div className="max-w-2xl space-y-3">
+                        <p className="text-sm font-black text-brand-500 uppercase tracking-widest">Restaurant plans</p>
+                        <h2 className="text-4xl md:text-5xl font-black tracking-tight">Simple, upfront pricing</h2>
+                        <p className="text-gray-400 text-lg">Choose a plan that fits your kitchen. No commission on your orders; you keep your order money.</p>
+                    </div>
+                    {plans.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {plans.map(plan => (
+                                <article key={plan.id} className="rounded-3xl border border-gray-800 bg-gray-950 p-7 flex flex-col gap-5">
+                                    <div>
+                                        <h3 className="text-xl font-black text-white">{plan.name}</h3>
+                                        {plan.description && <p className="mt-2 text-sm text-gray-400 leading-relaxed">{plan.description}</p>}
+                                    </div>
+                                    <p className="text-3xl font-black text-brand-400">
+                                        {Number(plan.price) === 0 ? 'Free' : formatRand(plan.price)}
+                                        {Number(plan.price) > 0 && <span className="ml-1 text-sm font-bold text-gray-500">/ {intervalLabel(plan.interval_months)}</span>}
+                                    </p>
+                                    <ul className="space-y-2 text-sm text-gray-400">
+                                        <li>{plan.max_orders_per_month ? `Up to ${plan.max_orders_per_month} orders per month` : 'Unlimited orders'}</li>
+                                        {plan.trial_days > 0 && <li>{plan.trial_days}-day free trial for new subscriptions</li>}
+                                    </ul>
+                                    <SectionLink id="restaurants" className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-500">
+                                        Get started <ArrowRight size={16} />
+                                    </SectionLink>
+                                </article>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="rounded-2xl border border-gray-800 bg-gray-950 p-6 text-gray-400">Plan pricing is being prepared. Contact us to get your restaurant listed.</p>
                     )}
                 </div>
             </section>

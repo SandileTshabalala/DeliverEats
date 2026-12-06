@@ -347,6 +347,37 @@ def billing_subscribe(
     return subs.subscribe(db, restaurant, payload.plan_id, user)
 
 
+@router.post("/billing/change-plan", response_model=BillingOverview)
+def billing_change_plan(
+    payload: SubscribeRequest,
+    db: Session = Depends(get_db),
+    restaurant: Restaurant = Depends(get_current_restaurant),
+    user=Depends(restaurant_user),
+):
+    owner_only(restaurant, user)
+    subscription = subs.change_plan(db, restaurant, payload.plan_id)
+    return {
+        "subscription": subscription,
+        "plans": subs.list_plans(db),
+        "online_payment_available": subs.platform_payfast_credentials() is not None,
+    }
+
+
+@router.post("/billing/cancel", response_model=BillingOverview)
+def billing_cancel(
+    db: Session = Depends(get_db),
+    restaurant: Restaurant = Depends(get_current_restaurant),
+    user=Depends(restaurant_user),
+):
+    owner_only(restaurant, user)
+    subscription = subs.cancel_renewal(db, restaurant)
+    return {
+        "subscription": subscription,
+        "plans": subs.list_plans(db),
+        "online_payment_available": subs.platform_payfast_credentials() is not None,
+    }
+
+
 @router.get("/billing/payments", response_model=List[SubscriptionPaymentRead])
 def billing_history(db: Session = Depends(get_db), restaurant: Restaurant = Depends(get_current_restaurant)):
     return db.query(SubscriptionPayment).filter(

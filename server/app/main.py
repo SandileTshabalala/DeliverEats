@@ -123,6 +123,16 @@ async def lifespan(app: FastAPI):
                     connection.execute(text(f"ALTER TABLE restaurant_payment_settings ADD COLUMN IF NOT EXISTS {column}"))
                 connection.execute(text("ALTER TABLE subscription_payments ADD COLUMN IF NOT EXISTS invoice_number INTEGER"))
                 connection.execute(text(
+                    "ALTER TABLE restaurant_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_id VARCHAR "
+                    "REFERENCES subscription_plans(id)"
+                ))
+                connection.execute(text(
+                    "ALTER TABLE restaurant_subscriptions ADD COLUMN IF NOT EXISTS pending_plan_effective_at TIMESTAMP"
+                ))
+                connection.execute(text(
+                    "ALTER TABLE restaurant_subscriptions ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE"
+                ))
+                connection.execute(text(
                     "CREATE UNIQUE INDEX IF NOT EXISTS uq_subscription_payments_invoice_number "
                     "ON subscription_payments (invoice_number)"
                 ))

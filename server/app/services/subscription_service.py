@@ -24,6 +24,8 @@ from app.core.config import settings
 from app.core.locger import logger
 from app.models.order import Order
 from app.models.restaurant import Restaurant
+from app.models.user import User
+from app.core.roles import Role
 from app.models.subscription import (
     RestaurantSubscription,
     SubscriptionPayment,
@@ -31,7 +33,7 @@ from app.models.subscription import (
     utcnow,
 )
 from app.services import payfast
-from app.services.notification_service import send_notification
+from app.services.notification_service import send_notification, notify_many
 from app.utils.OrderStatus import OrderStatus
 
 # Effective statuses in which a restaurant is open for business
@@ -167,6 +169,9 @@ def describe(db: Session, restaurant: Restaurant) -> dict:
         "enforced": enforced(db),
         "grace_days": settings.SUBSCRIPTION_GRACE_DAYS,
         "plan": plan,
+        "pending_plan": subscription.pending_plan if subscription else None,
+        "pending_plan_effective_at": subscription.pending_plan_effective_at if subscription else None,
+        "cancel_at_period_end": bool(subscription and subscription.cancel_at_period_end),
         "current_period_end": subscription.current_period_end if subscription else None,
         "auto_renews": bool(subscription and subscription.payfast_token and subscription.status == "active"),
         # A PayFast debit order is running: starting another checkout would charge twice every month
@@ -244,6 +249,18 @@ def _invalidate_restaurant_list() -> None:
         pass
 
 
+def _notify_platform_admins(db: Session, title: str, message: str) -> None:
+    """Put subscription activity in every active platform owner's in-app inbox."""
+    admin_ids = [row[0] for row in db.query(User.id).filter(
+        User.role == Role.SUPER_ADMIN, User.is_active == True  # noqa: E712
+    ).all()]
+    notify_many(
+        admin_ids, title, message, sms=False, email=False,
+        button_label="View subscriptions",
+        button_url=f"{settings.FRONTEND_URL.rstrip('/')}/admin/billing",
+    )
+
+
 def extend_subscription(db: Session, restaurant_id: str, plan: SubscriptionPlan, token: Optional[str] = None) -> RestaurantSubscription:
     """A payment arrived: move the paid-until date forward by one billing cycle."""
     now = utcnow()
@@ -257,6 +274,9 @@ def extend_subscription(db: Session, restaurant_id: str, plan: SubscriptionPlan,
     subscription.current_period_end = add_months(start, plan.interval_months)
     subscription.plan_id = plan.id
     subscription.status = "active"
+    subscription.pending_plan_id = None
+    subscription.pending_plan_effective_at = None
+    subscription.cancel_at_period_end = False
     if token:
         subscription.payfast_token = token
     db.commit()
@@ -373,6 +393,14 @@ def admin_set_subscription(db: Session, restaurant: Restaurant, data: dict) -> R
         db.add(subscription)
 
     subscription.plan_id = plan.id
+    if "plan_id" in data:
+        subscription.pending_plan_id = None
+        subscription.pending_plan_effective_at = None
+        subscription.cancel_at_period_end = False
+    if data.get("stop_recurring"):
+        subscription.cancel_at_period_end = True
+        subscription.pending_plan_id = None
+        subscription.pending_plan_effective_at = None
     if data.get("stop_recurring"):
         # The admin cancelled the debit order on PayFast: the restaurant may now check out again
         subscription.payfast_token = None
@@ -434,6 +462,10 @@ def subscribe(db: Session, restaurant: Restaurant, plan_id: str, user) -> dict:
 
     if Decimal(plan.price) <= 0:
         extend_subscription(db, restaurant.id, plan)
+        _notify_platform_admins(
+            db, "Restaurant subscription renewed",
+            f"{restaurant.name} renewed on the {plan.name} plan. No payment was due.",
+        )
         return {"action": "activated", "checkout_url": None, "checkout_fields": None}
 
     creds = platform_payfast_credentials()
@@ -476,6 +508,93 @@ def subscribe(db: Session, restaurant: Restaurant, plan_id: str, user) -> dict:
     return {"action": "checkout", "checkout_url": url, "checkout_fields": fields}
 
 
+def change_plan(db: Session, restaurant: Restaurant, plan_id: str) -> dict:
+    """Schedule plan changes for the next paid-through date; update PayFast when recurring."""
+    subscription = get_subscription(db, restaurant.id)
+    if not subscription:
+        raise HTTPException(status_code=400, detail="Start a plan before scheduling a plan change")
+    if subscription.cancel_at_period_end:
+        raise HTTPException(status_code=409, detail="Renewal is cancelled. Choose a plan again after this paid period ends.")
+    if subscription.current_period_end <= utcnow():
+        raise HTTPException(status_code=409, detail="Your current period has ended. Choose a plan to renew your subscription.")
+    if effective_status(subscription) not in ("trialing", "active", "past_due"):
+        raise HTTPException(status_code=409, detail="Your current plan has ended. Choose a plan to restart your subscription.")
+
+    plan = get_plan(db, plan_id)
+    if not plan.is_active:
+        raise HTTPException(status_code=400, detail="That plan is no longer offered")
+    effective_at = subscription.current_period_end
+
+    if subscription.payfast_token:
+        if Decimal(plan.price) <= 0:
+            raise HTTPException(status_code=400, detail="Cancel your paid renewal first. You can choose a no-cost plan when the current period ends.")
+        creds = platform_payfast_credentials()
+        frequency = PAYFAST_FREQUENCY.get(plan.interval_months)
+        if not creds or not frequency:
+            raise HTTPException(status_code=503, detail="PayFast subscription changes are not available right now")
+        try:
+            payfast.update_recurring_subscription(
+                creds,
+                subscription.payfast_token,
+                amount_cents=int((Decimal(plan.price) * 100).quantize(Decimal("1"))),
+                frequency=frequency,
+                run_date=effective_at.date().isoformat(),
+            )
+        except payfast.PayFastApiError as exc:
+            logger.warning(f"Could not schedule PayFast plan change for {restaurant.id}: {exc}")
+            raise HTTPException(status_code=502, detail="PayFast could not schedule this plan change. Please try again or contact support.")
+
+    if plan.id == subscription.plan_id:
+        subscription.pending_plan_id = None
+        subscription.pending_plan_effective_at = None
+    else:
+        subscription.pending_plan_id = plan.id
+        subscription.pending_plan_effective_at = effective_at
+    db.commit()
+    db.refresh(subscription)
+    if plan.id != subscription.plan_id:
+        _notify_platform_admins(
+            db, "Restaurant plan change scheduled",
+            f"{restaurant.name} scheduled a change from {subscription.plan.name} to {plan.name}, "
+            f"effective {effective_at:%d %b %Y}.",
+        )
+    return describe(db, restaurant)
+
+
+def cancel_renewal(db: Session, restaurant: Restaurant) -> dict:
+    """Stop PayFast renewal now while honoring access through the paid-through date."""
+    subscription = get_subscription(db, restaurant.id)
+    if not subscription:
+        raise HTTPException(status_code=400, detail="There is no active plan to cancel")
+    if subscription.cancel_at_period_end:
+        return describe(db, restaurant)
+    if effective_status(subscription) not in ("trialing", "active", "past_due"):
+        raise HTTPException(status_code=409, detail="Your current plan has already ended")
+
+    if subscription.payfast_token:
+        creds = platform_payfast_credentials()
+        if not creds:
+            raise HTTPException(status_code=503, detail="PayFast subscription management is not available right now")
+        try:
+            payfast.cancel_recurring_subscription(creds, subscription.payfast_token)
+        except payfast.PayFastApiError as exc:
+            logger.warning(f"Could not cancel PayFast renewal for {restaurant.id}: {exc}")
+            raise HTTPException(status_code=502, detail="PayFast could not cancel renewal. Please try again or contact support.")
+
+    subscription.payfast_token = None
+    subscription.pending_plan_id = None
+    subscription.pending_plan_effective_at = None
+    subscription.cancel_at_period_end = True
+    db.commit()
+    db.refresh(subscription)
+    _notify_platform_admins(
+        db, "Restaurant renewal cancelled",
+        f"{restaurant.name} cancelled renewal for its {subscription.plan.name} plan. "
+        f"Access remains active through {subscription.current_period_end:%d %b %Y}.",
+    )
+    return describe(db, restaurant)
+
+
 def handle_subscription_itn(db: Session, pairs: List[Tuple[str, str]], remote_ip: Optional[str]) -> None:
     """
     PayFast notification for a subscription charge: the first payment and every
@@ -492,8 +611,15 @@ def handle_subscription_itn(db: Session, pairs: List[Tuple[str, str]], remote_ip
         logger.error("Subscription ITN received but the platform PayFast account is not configured")
         return
 
+    subscription = get_subscription(db, first.restaurant_id)
+    renewal = bool(
+        first.status == "completed" and subscription and subscription.payfast_token
+        and subscription.payfast_token == data.get("token")
+    )
+    charged_plan = subscription.pending_plan if renewal and subscription.pending_plan else first.plan
+    expected_amount = charged_plan.price if renewal else first.amount
     ok, reason = payfast.validate_itn(
-        creds, pairs, expected_amount=first.amount, remote_ip=remote_ip, check_source_ip=not creds.sandbox
+        creds, pairs, expected_amount=expected_amount, remote_ip=remote_ip, check_source_ip=not creds.sandbox
     )
     if not ok:
         logger.warning(f"Subscription ITN rejected for payment {first.id}: {reason}")
@@ -510,13 +636,18 @@ def handle_subscription_itn(db: Session, pairs: List[Tuple[str, str]], remote_ip
             SubscriptionPayment.reference == pf_payment_id, SubscriptionPayment.status == "completed"
         ).first():
             return
+        previous_plan_name = subscription.plan.name if subscription and subscription.plan else None
+        previous_plan_id = subscription.plan_id if subscription else None
+        previous_plan_price = Decimal(subscription.plan.price) if subscription and subscription.plan else None
+        restaurant = db.query(Restaurant).filter(Restaurant.id == first.restaurant_id).first()
         if first.status == "pending":
             first.status = "completed"
             first.reference = pf_payment_id
             charged = first
         else:
             charged = SubscriptionPayment(
-                restaurant_id=first.restaurant_id, plan_id=first.plan_id, amount=first.amount,
+                restaurant_id=first.restaurant_id, plan_id=charged_plan.id,
+                amount=Decimal(data.get("amount_gross") or charged_plan.price),
                 status="completed", method="payfast", parent_id=first.id, reference=pf_payment_id,
             )
             db.add(charged)
@@ -527,7 +658,18 @@ def handle_subscription_itn(db: Session, pairs: List[Tuple[str, str]], remote_ip
             db.rollback()
             return
         ensure_invoice_number(db, charged)
-        extend_subscription(db, first.restaurant_id, first.plan, token=data.get("token"))
+        extend_subscription(db, first.restaurant_id, charged_plan, token=data.get("token"))
+        if restaurant:
+            if previous_plan_id and previous_plan_id != charged_plan.id:
+                title = "Restaurant plan upgraded" if previous_plan_price is not None and Decimal(charged_plan.price) > previous_plan_price else "Restaurant plan changed"
+                message = f"{restaurant.name} changed from {previous_plan_name} to {charged_plan.name}. Payment of R{charged.amount} was received."
+            elif previous_plan_id:
+                title = "Restaurant subscription renewed"
+                message = f"{restaurant.name} renewed its {charged_plan.name} plan. Payment of R{charged.amount} was received."
+            else:
+                title = "Restaurant subscription started"
+                message = f"{restaurant.name} started the {charged_plan.name} plan. Payment of R{charged.amount} was received."
+            _notify_platform_admins(db, title, message)
     elif status in ("FAILED", "CANCELLED"):
         if first.status == "pending":
             first.status = "failed"
@@ -537,4 +679,14 @@ def handle_subscription_itn(db: Session, pairs: List[Tuple[str, str]], remote_ip
             subscription = get_subscription(db, first.restaurant_id)
             if subscription and subscription.payfast_token == data.get("token"):
                 subscription.payfast_token = None
+                subscription.cancel_at_period_end = True
+                subscription.pending_plan_id = None
+                subscription.pending_plan_effective_at = None
                 db.commit()
+                restaurant = db.query(Restaurant).filter(Restaurant.id == first.restaurant_id).first()
+                if restaurant:
+                    _notify_platform_admins(
+                        db, "Restaurant renewal cancelled",
+                        f"PayFast cancelled {restaurant.name}'s renewal. Access remains active through "
+                        f"{subscription.current_period_end:%d %b %Y}.",
+                    )

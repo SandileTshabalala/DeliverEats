@@ -16,8 +16,10 @@ This module is pure helpers: no database access, so it is easy to unit test.
 import hashlib
 import hmac
 import ipaddress
+import json
 import socket
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, quote_plus
@@ -66,6 +68,65 @@ class PayFastCredentials:
     @property
     def validate_url(self) -> str:
         return f"https://{self.host}/eng/query/validate"
+
+
+class PayFastApiError(Exception):
+    """The recurring billing API refused an account change."""
+
+
+def recurring_api_request(
+    creds: PayFastCredentials,
+    token: str,
+    action: str,
+    *,
+    method: str,
+    body: Optional[dict] = None,
+) -> dict:
+    """Make an authenticated recurring-billing API call for this platform account."""
+    if not creds.passphrase:
+        raise PayFastApiError("A PayFast passphrase is required to manage recurring subscriptions")
+
+    timestamp = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    signed = {"merchant-id": creds.merchant_id, "version": "v1", "timestamp": timestamp, **(body or {})}
+    signature_fields = [(key, str(value)) for key, value in sorted(signed.items())]
+    signature = _md5(_param_string(signature_fields, creds.passphrase))
+    url = f"https://api.payfast.co.za/subscriptions/{token}/{action}"
+    if creds.sandbox:
+        url += "?testing=true"
+    headers = {
+        "merchant-id": creds.merchant_id,
+        "version": "v1",
+        "timestamp": timestamp,
+        "signature": signature,
+        "Content-Type": "application/json",
+    }
+    try:
+        response = requests.request(method.upper(), url, headers=headers, json=body, timeout=20)
+    except requests.RequestException as exc:
+        raise PayFastApiError("Could not reach PayFast to update the subscription") from exc
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+    if response.status_code >= 400 or payload.get("status") != "success":
+        message = payload.get("data", {}).get("message") or payload.get("message") or "PayFast rejected the request"
+        raise PayFastApiError(str(message))
+    if payload.get("data", {}).get("response") is False:
+        raise PayFastApiError(payload.get("data", {}).get("message") or "PayFast rejected the request")
+    return payload
+
+
+def update_recurring_subscription(
+    creds: PayFastCredentials, token: str, *, amount_cents: int, frequency: int, run_date: str
+) -> dict:
+    return recurring_api_request(
+        creds, token, "update", method="PATCH",
+        body={"amount": amount_cents, "frequency": frequency, "run_date": run_date},
+    )
+
+
+def cancel_recurring_subscription(creds: PayFastCredentials, token: str) -> dict:
+    return recurring_api_request(creds, token, "cancel", method="PUT")
 
 
 def _encode(value) -> str:

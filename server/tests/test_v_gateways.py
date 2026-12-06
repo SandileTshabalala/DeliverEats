@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-from app.services import ozow, peach
+from app.services import ozow, payfast, peach
 
 world = {}
 OZOW_CREDS = {"ozow_site_code": "SITE-001", "ozow_client_id": "client-123", "ozow_client_secret": "ozow-secret-xyz", "ozow_sandbox": True}
@@ -71,7 +71,7 @@ def fake_ozow(monkeypatch):
 
 
 @pytest.fixture(scope="module", autouse=True)
-def setup(client, admin, login):
+def setup(client, admin, login, db):
     restaurant_id = admin.post("/admin/restaurants", json={
         "name": "Gateway Grill", "address": "8 Pay Rd", "admin_email": "gateway.owner@example.com",
         "admin_password": "password123", "admin_name": "G", "admin_sur_name": "O", "admin_contact_number": "0881110001",
@@ -83,6 +83,52 @@ def setup(client, admin, login):
     client.post("/api/v1/auth/register", json={"email": "gateway.customer@example.com", "password": "password123",
                                                "name": "P", "sur_name": "C", "contact_number": "0881110002"})
     world.update(restaurant=restaurant_id, item=item, owner=owner, customer=login("gateway.customer@example.com"))
+
+    yield
+
+    # This suite runs against the same test database as every other module.
+    # Remove its fixtures so file order cannot change marketplace assertions.
+    from app.models.driver import Driver
+    from app.models.menu import Menu
+    from app.models.menu_item import MenuItem
+    from app.models.order import Order
+    from app.models.order_item import OrderItem
+    from app.models.order_review import OrderReview
+    from app.models.payment import Payment
+    from app.models.refresh_tokens import RefreshToken
+    from app.models.restaurant import Restaurant
+    from app.models.restaurant_admin import RestaurantAdmin
+    from app.models.restaurant_payment_settings import RestaurantPaymentSettings
+    from app.models.subscription import RestaurantSubscription, SubscriptionPayment, SubscriptionPlan
+    from app.models.user import User
+    from app.core.redis import redis_client
+
+    order_ids = [row[0] for row in db.query(Order.id).filter(Order.restaurant_id == restaurant_id).all()]
+    menu_ids = [row[0] for row in db.query(Menu.id).filter(Menu.restaurant_id == restaurant_id).all()]
+    user_ids = [row[0] for row in db.query(User.id).filter(
+        User.email.in_((
+            "gateway.owner@example.com", "gateway.customer@example.com",
+            "gateway.customer.a@example.com", "gateway.customer.b@example.com",
+            "gateway.customer.c@example.com",
+        ))
+    ).all()]
+    db.query(Payment).filter(Payment.order_id.in_(order_ids)).delete(synchronize_session=False)
+    db.query(OrderReview).filter(OrderReview.order_id.in_(order_ids)).delete(synchronize_session=False)
+    db.query(OrderItem).filter(OrderItem.order_id.in_(order_ids)).delete(synchronize_session=False)
+    db.query(Order).filter(Order.id.in_(order_ids)).delete(synchronize_session=False)
+    db.query(MenuItem).filter(MenuItem.menu_id.in_(menu_ids)).delete(synchronize_session=False)
+    db.query(Menu).filter(Menu.id.in_(menu_ids)).delete(synchronize_session=False)
+    db.query(Driver).filter(Driver.restaurant_id == restaurant_id).delete(synchronize_session=False)
+    db.query(RestaurantAdmin).filter(RestaurantAdmin.restaurant_id == restaurant_id).delete(synchronize_session=False)
+    db.query(RestaurantPaymentSettings).filter_by(restaurant_id=restaurant_id).delete(synchronize_session=False)
+    db.query(SubscriptionPayment).filter_by(restaurant_id=restaurant_id).delete(synchronize_session=False)
+    db.query(RestaurantSubscription).filter_by(restaurant_id=restaurant_id).delete(synchronize_session=False)
+    db.query(Restaurant).filter_by(id=restaurant_id).delete(synchronize_session=False)
+    db.query(RefreshToken).filter(RefreshToken.user_id.in_(user_ids)).delete(synchronize_session=False)
+    db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
+    db.query(SubscriptionPlan).filter_by(id=plan_id).delete(synchronize_session=False)
+    db.commit()
+    redis_client.delete("lvovo:restaurants:list", "lvovo:stats:public", f"lvovo:restaurant:{restaurant_id}")
 
 
 def methods(client):
@@ -293,3 +339,67 @@ def test_gateway_secrets_are_encrypted(db):
     row = db.query(RestaurantPaymentSettings).filter_by(restaurant_id=world["restaurant"]).first()
     assert row.ozow_client_secret_enc and "ozow-secret-xyz" not in row.ozow_client_secret_enc
     assert row.peach_secret_token_enc and "peach-secret-abc" not in row.peach_secret_token_enc
+
+
+def test_one_restaurant_routes_three_customers_to_their_selected_gateways(client, login, fake_ozow):
+    """One shop can offer all gateways and each checkout uses that gateway's own credentials."""
+    payfast_credentials = {
+        "payfast_enabled": True,
+        "payfast_sandbox": True,
+        "payfast_merchant_id": "30000001",
+        "payfast_merchant_key": "shop-payfast-key-1",
+        "payfast_passphrase": "shop-payfast-pass-1",
+    }
+    saved = world["owner"].put("/manage/payment-settings", json={
+        **payfast_credentials,
+        **OZOW_CREDS,
+        "ozow_enabled": True,
+        **PEACH_CREDS,
+        "peach_enabled": True,
+    })
+    assert saved.status_code == 200, saved.text
+    assert set(methods(client)) >= {"payfast", "ozow", "peach"}
+
+    customers = []
+    for index, letter in enumerate(("a", "b", "c")):
+        email = f"gateway.customer.{letter}@example.com"
+        registered = client.post("/api/v1/auth/register", json={
+            "email": email, "password": "password123", "name": f"Customer {letter.upper()}",
+            "sur_name": "Test", "contact_number": f"088111001{index}",
+        })
+        assert registered.status_code == 201, registered.text
+        customers.append(login(email))
+
+    def order_for(customer):
+        response = customer.post("/orders/", json={
+            "restaurant_id": world["restaurant"],
+            "items": [{"menu_item_id": world["item"], "quantity": 1}],
+        })
+        assert response.status_code == 200, response.text
+        return response.json()["id"]
+
+    ozow_order, payfast_order, peach_order = [order_for(customer) for customer in customers]
+
+    ozow_session = customers[0].post("/payments/", json={
+        "order_id": ozow_order, "provider_name": "ozow",
+    })
+    assert ozow_session.status_code == 200, ozow_session.text
+    ozow_request = next(call[2]["json"] for call in reversed(fake_ozow.calls) if call[1].endswith("/payments"))
+    assert ozow_request["siteCode"] == OZOW_CREDS["ozow_site_code"]
+    assert ozow_session.json()["checkout_url"].startswith("https://pay.ozow.test/")
+
+    payfast_session = customers[1].post("/payments/", json={
+        "order_id": payfast_order, "provider_name": "payfast",
+    })
+    assert payfast_session.status_code == 200, payfast_session.text
+    payfast_fields = payfast_session.json()["checkout_fields"]
+    assert payfast_fields["merchant_id"] == payfast_credentials["payfast_merchant_id"]
+    assert payfast_fields["signature"] == payfast.sign_checkout(payfast_fields, payfast_credentials["payfast_passphrase"])
+
+    peach_session = customers[2].post("/payments/", json={
+        "order_id": peach_order, "provider_name": "peach",
+    })
+    assert peach_session.status_code == 200, peach_session.text
+    peach_fields = peach_session.json()["checkout_fields"]
+    assert peach_fields["authentication.entityId"] == PEACH_CREDS["peach_entity_id"]
+    assert peach_fields["signature"] == signed_peach({k: v for k, v in peach_fields.items() if k != "signature"})["signature"]

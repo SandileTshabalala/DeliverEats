@@ -50,7 +50,7 @@ const SubscriptionPaymentResult = () => {
         ...(outcome === 'paid' && subscription?.current_period_end
             ? [{ label: subscription.auto_renews ? 'Renews on' : 'Paid until', value: formatDate(subscription.current_period_end) }] : []),
     ];
-    const settings = { label: 'Back to settings', to: '/restaurant/settings' };
+    const settings = { label: 'Back to subscription', to: '/restaurant/subscription' };
 
     if (outcome === 'paid') {
         return (
