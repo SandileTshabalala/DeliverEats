@@ -49,6 +49,8 @@ services:
       context: ./client
       args:
         VITE_API_URL: /api/v1
+        # Error reports for the website: SENTRY_WEB_DSN=https://...@sentry.io/... docker compose ... up
+        VITE_SENTRY_DSN: ${SENTRY_WEB_DSN:-}
     environment:
       DOMAIN: ${DOMAIN:-localhost}
     ports:

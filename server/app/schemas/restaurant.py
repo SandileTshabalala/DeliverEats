@@ -28,6 +28,8 @@ class RestaurantResponse(BaseModel):
     closes_at: str | None = None
     # order of the menu sections chosen by the restaurant
     menu_sections: List[str] | None = None
+    # running automatic deals: [{"title", "summary", "ends_at"}]
+    deals: List[dict] | None = None
     rating: float | None = None
     review_count: int = 0
     delivery_fee_from: Decimal | None = None

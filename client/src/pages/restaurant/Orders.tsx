@@ -270,6 +270,13 @@ const RestaurantOrders = () => {
                                             )}
                                         </div>
 
+                                        {Number(order.discount_amount ?? 0) > 0 && (
+                                            <div className="flex justify-between items-center py-1 mt-1 border-t border-gray-800/50 text-sm text-green-500 font-bold">
+                                                <span>Deal: {order.promotion_title}{order.promo_code ? ` (code ${order.promo_code})` : ''}</span>
+                                                <span>-{formatRand(order.discount_amount!)}</span>
+                                            </div>
+                                        )}
+
                                         {!cancelled && (
                                             <div className="mt-4">
                                                 <InvoiceButton path={`/manage/orders/${order.id}/invoice.pdf`} fallbackName={`invoice-${order.id.slice(0, 8).toUpperCase()}.pdf`} label="Download invoice" />

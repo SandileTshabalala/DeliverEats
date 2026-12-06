@@ -22,6 +22,10 @@ export interface Order {
     payment_method?: string | null;
     /** paid online but cancelled (or paid twice): the restaurant must refund it */
     refund_due?: boolean;
+    /** the restaurant's deal used on this order */
+    discount_amount?: string | number;
+    promotion_title?: string | null;
+    promo_code?: string | null;
     customer?: OrderPerson;
     driver?: (OrderPerson & { vehicle_type?: string; vehicle_number?: string | null }) | null;
 }

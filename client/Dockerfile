@@ -10,6 +10,9 @@ COPY . .
 # Same origin as the site, so no CORS and the login cookie just works
 ARG VITE_API_URL=/api/v1
 ENV VITE_API_URL=$VITE_API_URL
+# Error reports to Sentry: empty = off (see docker-compose.prod.yml)
+ARG VITE_SENTRY_DSN=
+ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 RUN pnpm run build
 
 FROM caddy:2-alpine

@@ -97,7 +97,8 @@ def test_sales_csv_lists_only_this_restaurants_orders():
     by_ref = {row[2]: row for row in rows[1:]}
     first = by_ref[world["delivered"][0][:8].upper()]
     assert first[3] == "delivered" and first[4] == "Zodwa Mthembu" and first[5] == "2 x Kota special"
-    assert (first[6], first[8], first[9]) == ("110.00", "110.00", "Cash on Delivery")
+    # Food, Discount, Deal, Delivery, Total, Payment method
+    assert (first[6], first[7], first[8], first[10], first[11]) == ("110.00", "0.00", "", "110.00", "Cash on Delivery")
 
 
 def test_sales_pdf_counts_delivered_orders():
@@ -221,3 +222,12 @@ def test_names_outside_latin1_do_not_break_a_pdf(client, login):
     response = get(owner, "/manage/reports/sales.pdf")
     assert response.status_code == 200 and response.content.startswith(b"%PDF-")
     owner.patch("/manage/restaurant", json={"name": "Report Kitchen"})
+
+
+def test_pdfs_carry_the_logo():
+    """Every PDF has the Deliver Eats logo in its header (an embedded picture)."""
+    from app.services import documents
+    assert documents.PLATFORM_LOGO.exists()
+    for path in ("/manage/reports/sales.pdf", f"/manage/orders/{world['delivered'][0]}/invoice.pdf"):
+        content = get(world["owner"], path).content
+        assert b"/Subtype /Image" in content, path

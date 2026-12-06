@@ -44,6 +44,11 @@ const RestaurantCard = ({ restaurant }: { restaurant: Restaurant }) => {
                 ) : (
                     <Utensils className="w-14 h-14 text-gray-700" />
                 )}
+                {restaurant.deals && restaurant.deals.length > 0 && (
+                    <span className="absolute bottom-4 left-4 px-3 py-1.5 rounded-full bg-brand-600 text-white text-xs font-black shadow-lg">
+                        {restaurant.deals[0].summary}
+                    </span>
+                )}
                 <div className="absolute top-4 left-4 flex items-center gap-2">
                     <span className="px-3 py-1.5 bg-gray-950/85 backdrop-blur-md rounded-full border border-white/10">
                         <RatingBadge rating={restaurant.rating} count={restaurant.review_count} />

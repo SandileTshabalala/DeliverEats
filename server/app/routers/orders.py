@@ -61,7 +61,7 @@ def new_order(
             existing = db.query(Order).filter(Order.id == previous, Order.customer_id == user.id).first()
             if existing:
                 return existing
-        order = create_order(db, user.id, payload.restaurant_id, payload.items, payload.address_id)
+        order = create_order(db, user.id, payload.restaurant_id, payload.items, payload.address_id, payload.promo_code)
         idempotency.remember(f"order:{user.id}", idempotency_key, order.id)
         return order
 
@@ -79,7 +79,7 @@ def quote_order(
     What this basket would cost, including the restaurant's delivery fee to the
     chosen address. Creates nothing. Uses exactly the same pricing as placing the order.
     """
-    return price_order(db, user.id, payload.restaurant_id, payload.items, payload.address_id)
+    return price_order(db, user.id, payload.restaurant_id, payload.items, payload.address_id, payload.promo_code)
 
 
 # ----------------------------

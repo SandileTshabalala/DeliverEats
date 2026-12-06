@@ -65,7 +65,11 @@ const Cart = () => {
     const [submitting, setSubmitting] = useState(false);
     // One key per checkout. A changed basket or address is a new checkout.
     const checkoutKey = useRef(newId());
-    const basketSignature = JSON.stringify([items.map(i => [i.key, i.quantity]), selectedAddressId]);
+    // a restaurant promo code the customer typed (the server checks it and works out the discount)
+    const [promoCode, setPromoCode] = useState('');
+    const [promoInput, setPromoInput] = useState('');
+    const [promoError, setPromoError] = useState('');
+    const basketSignature = JSON.stringify([items.map(i => [i.key, i.quantity]), selectedAddressId, promoCode]);
     useEffect(() => { checkoutKey.current = newId(); }, [basketSignature]);
 
     // Price from the server: food + this restaurant's delivery fee to the chosen address
@@ -86,6 +90,7 @@ const Cart = () => {
                     restaurant_id: restaurantId,
                     address_id: selectedAddressId || undefined,
                     items: items.map(i => ({ menu_item_id: i.id, quantity: i.quantity, options: i.choice_ids ?? [] })),
+                    promo_code: promoCode || undefined,
                 });
                 if (cancelled) return;
                 setQuote(response.data);
@@ -93,6 +98,12 @@ const Cart = () => {
             } catch (error: any) {
                 if (cancelled) return;
                 const detail = error.response?.data?.detail;
+                if (promoCode) {
+                    // the code is the problem: say why, and price the basket without it
+                    setPromoError(typeof detail === 'string' ? detail : 'That promo code cannot be used');
+                    setPromoCode('');
+                    return;
+                }
                 setQuote(null);
                 setQuoteError(typeof detail === 'string' ? detail : 'Could not work out the delivery fee');
             }
@@ -101,9 +112,27 @@ const Cart = () => {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [restaurantId, selectedAddressId, basketKey]);
+    }, [restaurantId, selectedAddressId, basketKey, promoCode]);
 
     const payable = quote ? Number(quote.total) : totalPrice;
+
+    // "Add R30,00 more for free delivery": the restaurant's free-delivery amount, or
+    // one of its deals with a minimum order. The closer one is shown.
+    const nudge = (() => {
+        if (!quote) return null;
+        const options: { add: number; text: string }[] = [];
+        if (!quote.free_delivery && quote.free_delivery_over && Number(quote.delivery_fee) > 0) {
+            const add = Number(quote.free_delivery_over) - Number(quote.subtotal);
+            if (add > 0) options.push({ add, text: 'for free delivery' });
+        }
+        if (quote.next_deal) {
+            const deal = quote.next_deal;
+            const what = deal.kind === 'free_delivery' ? 'for free delivery' : `to get ${deal.summary.replace(/ on orders over .*/, '')}`;
+            options.push({ add: Number(deal.add), text: `${what} (${deal.title})` });
+        }
+        const closest = options.sort((a, b) => a.add - b.add)[0];
+        return closest ? `Add ${formatRand(closest.add)} more ${closest.text}.` : null;
+    })();
 
     const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value.replace(/\D/g, '');
@@ -253,6 +282,7 @@ const Cart = () => {
                 restaurant_id: restaurantId,
                 address_id: selectedAddressId,
                 items: items.map(i => ({ menu_item_id: i.id, quantity: i.quantity, options: i.choice_ids ?? [] })),
+                promo_code: promoCode || undefined,
             }, { headers: { 'Idempotency-Key': checkoutKey.current } });
             const orderId = orderResponse.data.id;
 
@@ -405,6 +435,12 @@ const Cart = () => {
                                 <span>Subtotal</span>
                                 <span className="text-white">{formatRand(totalPrice)}</span>
                             </div>
+                            {quote && Number(quote.discount ?? 0) > 0 && (
+                                <div className="flex justify-between gap-3 text-xs font-bold uppercase tracking-widest">
+                                    <span className="text-green-500 truncate">{quote.promotion_title || 'Discount'}</span>
+                                    <span className="text-green-500 whitespace-nowrap">-{formatRand(quote.discount!)}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-gray-400 font-bold uppercase tracking-widest text-xs">
                                 <span>
                                     Delivery Fee
@@ -418,13 +454,44 @@ const Cart = () => {
                                 <span className="text-xl font-black uppercase tracking-tighter italic">Total Amount</span>
                                 <span className="text-2xl font-black text-brand-500">{formatRand(payable)}</span>
                             </div>
-                            {quote && !quote.free_delivery && quote.free_delivery_over && Number(quote.delivery_fee) > 0 && (
-                                <p className="text-xs text-gray-500">
-                                    Add {formatRand(Number(quote.free_delivery_over) - Number(quote.subtotal))} more for free delivery.
-                                </p>
+                            {nudge && (
+                                <p className="text-xs font-bold text-brand-500">{nudge}</p>
                             )}
                             {quoteError && (
                                 <p role="alert" className="text-xs font-bold text-red-500">{quoteError}</p>
+                            )}
+
+                            {/* Promo code */}
+                            {promoCode && quote?.promo_code ? (
+                                <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-green-500/10 border border-green-500/20 text-sm">
+                                    <span className="text-green-500 font-bold">Code {quote.promo_code} applied{quote.promotion_summary ? `: ${quote.promotion_summary}` : ''}</span>
+                                    <button onClick={() => { setPromoCode(''); setPromoInput(''); }} className="text-xs font-bold text-gray-400 hover:text-white">Remove</button>
+                                </div>
+                            ) : (
+                                <form
+                                    onSubmit={event => {
+                                        event.preventDefault();
+                                        setPromoError('');
+                                        setPromoCode(promoInput.trim());
+                                    }}
+                                    className="space-y-1.5"
+                                >
+                                    <div className="flex gap-2">
+                                        <input
+                                            aria-label="Promo code"
+                                            value={promoInput}
+                                            onChange={event => { setPromoInput(event.target.value.toUpperCase()); setPromoError(''); }}
+                                            placeholder="Promo code"
+                                            maxLength={30}
+                                            className="flex-1 min-w-0 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-600 uppercase outline-none focus:ring-1 focus:ring-brand-500"
+                                        />
+                                        <button type="submit" disabled={!promoInput.trim()}
+                                            className="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-white text-sm font-bold">
+                                            Apply
+                                        </button>
+                                    </div>
+                                    {promoError && <p role="alert" className="text-xs font-bold text-red-500">{promoError}</p>}
+                                </form>
                             )}
                         </div>
 

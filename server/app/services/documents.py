@@ -20,6 +20,8 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Iterable, List, Optional, Sequence
 
+from pathlib import Path
+
 from fpdf import FPDF
 
 from app.core.config import settings
@@ -83,19 +85,72 @@ def platform_name() -> str:
 
 
 # ---------------------------------------------------------------- PDF building blocks
+# The Deliver Eats logo (dark lettering, for white paper). Kept inside the
+# server folder: the server cannot reach the website's files once deployed.
+PLATFORM_LOGO = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
+LOGO_HEIGHT_MM = 11
+PARTNER_LOGO_HEIGHT_MM = 16
+
+
+def _picture(source):
+    """A picture fpdf can draw (PNG / JPG / WebP, transparency kept), or None if it cannot be read."""
+    try:
+        from PIL import Image
+        image = Image.open(source)
+        image.load()
+        return image.convert("RGBA") if image.mode not in ("RGB", "RGBA") else image
+    except Exception:
+        return None
+
+
+_platform_logo_cache: list = []
+
+
+def _platform_logo():
+    if not _platform_logo_cache:
+        _platform_logo_cache.append(_picture(PLATFORM_LOGO) if PLATFORM_LOGO.exists() else None)
+    return _platform_logo_cache[0]
+
+
+def restaurant_logo(restaurant):
+    """The restaurant's own uploaded logo, if it has one stored on this server."""
+    from app.services.uploads import FOLDERS, PUBLIC_PREFIX, upload_root
+    path = getattr(restaurant, "logo_img_url", None) or ""
+    for folder in FOLDERS:
+        prefix = f"{PUBLIC_PREFIX}/{folder}/"
+        if path.startswith(prefix):
+            local_file = Path(upload_root()) / folder / Path(path).name
+            return _picture(local_file) if local_file.is_file() else None
+    return None  # an outside address (old sample data): not fetched while making a PDF
+
+
 class Document(FPDF):
-    def __init__(self, title: str, subtitle: str = ""):
+    def __init__(self, title: str, subtitle: str = "", partner_logo=None):
         super().__init__(format="A4")
         self.doc_title, self.doc_subtitle = title, subtitle
+        # the seller's logo top right (a restaurant on its order invoices and sales reports)
+        self.partner_logo = partner_logo
         self.set_auto_page_break(auto=True, margin=18)
         self.set_margins(16, 16, 16)
         self.alias_nb_pages()
         self.add_page()
 
     def header(self):
-        self.set_text_color(*BRAND)
-        self.set_font("Helvetica", "B", 10)
-        self.cell(0, 6, safe(settings.APP_NAME.upper()), new_x="LMARGIN", new_y="NEXT")
+        top = self.t_margin
+        logo = _platform_logo()
+        if logo is not None:
+            self.image(logo, x=self.l_margin, y=top, h=LOGO_HEIGHT_MM)
+        if self.partner_logo is not None:
+            width = PARTNER_LOGO_HEIGHT_MM * self.partner_logo.width / self.partner_logo.height
+            width = min(width, 50)  # very wide logos are shrunk to fit
+            height = width * self.partner_logo.height / self.partner_logo.width
+            self.image(self.partner_logo, x=self.w - self.r_margin - width, y=top, w=width, h=height)
+        if logo is not None:
+            self.set_y(top + max(LOGO_HEIGHT_MM, PARTNER_LOGO_HEIGHT_MM if self.partner_logo is not None else 0) + 3)
+        else:
+            self.set_text_color(*BRAND)
+            self.set_font("Helvetica", "B", 10)
+            self.cell(0, 6, safe(settings.APP_NAME.upper()), new_x="LMARGIN", new_y="NEXT")
         self.set_text_color(*INK)
         self.set_font("Helvetica", "B", 20)
         self.cell(0, 10, safe(self.doc_title), new_x="LMARGIN", new_y="NEXT")
@@ -257,7 +312,7 @@ def subscription_invoice_pdf(payment, restaurant, owner, plan) -> bytes:
 def order_invoice_pdf(order, restaurant) -> bytes:
     """Invoice from a restaurant to its customer for one order."""
     vat_number = getattr(restaurant, "vat_number", None)
-    pdf = Document("Tax Invoice" if vat_number else "Invoice", f"Order {short_ref(order.id)}")
+    pdf = Document("Tax Invoice" if vat_number else "Invoice", f"Order {short_ref(order.id)}", partner_logo=restaurant_logo(restaurant))
     customer = order.customer
     pdf.parties(
         "From", [restaurant.name, restaurant.address, f"VAT no. {vat_number}" if vat_number else None,
@@ -276,7 +331,12 @@ def order_invoice_pdf(order, restaurant) -> bytes:
             for item in order.items]
     pdf.table(["Item", "Qty", "Price", "Amount"], rows, widths=[98, 20, 30, 30], align=["L", "C", "R", "R"])
     food = sum((Decimal(str(i.price)) * i.quantity for i in order.items), Decimal("0"))
-    lines = [("Food", money(food)), ("Delivery", money(order.delivery_fee or 0))]
+    lines = [("Food", money(food))]
+    discount = Decimal(str(getattr(order, "discount_amount", 0) or 0))
+    if discount:
+        label = f"Discount: {order.promotion_title}" if order.promotion_title else "Discount"
+        lines.append((label[:40], "-" + money(discount)))
+    lines.append(("Delivery", money(order.delivery_fee or 0)))
     if vat_number:
         lines.append(("Of which VAT (15%)", money(vat_included(order.total_amount))))
     lines.append(("Total", money(order.total_amount)))
@@ -304,14 +364,15 @@ def sales_rows(orders) -> List[list]:
             when.strftime("%Y-%m-%d"), when.strftime("%H:%M"), short_ref(order.id), _status(order).replace("_", " "),
             f"{order.customer.name} {order.customer.sur_name}" if order.customer else "",
             "; ".join(f"{i.quantity} x {_item_label(i)}" for i in order.items),
-            f"{food:.2f}", f"{Decimal(str(order.delivery_fee or 0)):.2f}", f"{Decimal(str(order.total_amount)):.2f}",
+            f"{food:.2f}", f"{Decimal(str(getattr(order, 'discount_amount', 0) or 0)):.2f}", order.promo_code or order.promotion_title or "",
+            f"{Decimal(str(order.delivery_fee or 0)):.2f}", f"{Decimal(str(order.total_amount)):.2f}",
             payment_method_label(order.payment_method), order.payment_status.replace("_", " "),
         ])
     return rows
 
 
-SALES_HEADINGS = ["Date", "Time", "Order no.", "Status", "Customer", "Items", "Food (R)", "Delivery (R)",
-                  "Total (R)", "Payment method", "Payment status"]
+SALES_HEADINGS = ["Date", "Time", "Order no.", "Status", "Customer", "Items", "Food (R)", "Discount (R)", "Deal",
+                  "Delivery (R)", "Total (R)", "Payment method", "Payment status"]
 
 
 def sales_report_pdf(restaurant, orders, start: date, end: date) -> bytes:
@@ -319,9 +380,10 @@ def sales_report_pdf(restaurant, orders, start: date, end: date) -> bytes:
     cancelled = [o for o in orders if _status(o) == "cancelled"]
     food = sum((Decimal(str(i.price)) * i.quantity for o in delivered for i in o.items), Decimal("0"))
     fees = sum((Decimal(str(o.delivery_fee or 0)) for o in delivered), Decimal("0"))
+    discounts = sum((Decimal(str(getattr(o, "discount_amount", 0) or 0)) for o in delivered), Decimal("0"))
     total = sum((Decimal(str(o.total_amount)) for o in delivered), Decimal("0"))
 
-    pdf = Document("Sales report", f"{restaurant.name}   ·   {start:%d %b %Y} to {end:%d %b %Y}")
+    pdf = Document("Sales report", f"{restaurant.name}   ·   {start:%d %b %Y} to {end:%d %b %Y}", partner_logo=restaurant_logo(restaurant))
     pdf.stat_row([
         ("Orders delivered", str(len(delivered))),
         ("Sales (delivered)", money(total)),
@@ -329,7 +391,8 @@ def sales_report_pdf(restaurant, orders, start: date, end: date) -> bytes:
         ("Cancelled", str(len(cancelled))),
     ])
     pdf.label("Sales")
-    pdf.totals([("Food", money(food)), ("Delivery fees", money(fees)), ("Total sales", money(total))])
+    pdf.totals([("Food", money(food)), *([("Discounts given", "-" + money(discounts))] if discounts else []),
+                ("Delivery fees", money(fees)), ("Total sales", money(total))])
     pdf.ln(4)
 
     by_method = defaultdict(lambda: [0, Decimal("0")])

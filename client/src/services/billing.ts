@@ -81,6 +81,13 @@ export interface DeliverySettings {
 
 export interface OrderQuote {
     subtotal: string;
+    /** the restaurant's deal on this basket ("0.00" = none) */
+    discount?: string;
+    promotion_title?: string | null;
+    promotion_summary?: string | null;
+    promo_code?: string | null;
+    /** "Add R30 more for free delivery": the closest automatic deal within reach */
+    next_deal?: { add: string; title: string; summary: string; kind: string } | null;
     delivery_fee: string;
     total: string;
     distance_km: number | null;

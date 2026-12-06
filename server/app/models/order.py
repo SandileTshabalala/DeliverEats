@@ -21,6 +21,12 @@ class Order(Base):
     delivery_address = Column(String, nullable=True)
     
     delivery_fee = Column(Numeric(10,2))
+    # A restaurant deal used on this order (see app.services.promotions).
+    # The title and code are copied so the order still reads right if the deal changes.
+    discount_amount = Column(Numeric(10, 2), nullable=False, default=0, server_default="0")
+    promotion_id = Column(String, ForeignKey("promotions.id", ondelete="SET NULL"), nullable=True, index=True)
+    promotion_title = Column(String(80), nullable=True)
+    promo_code = Column(String(20), nullable=True)
     surge_applied = Column(Boolean, default=False)
     driver_wait_started_at = Column(DateTime)
     

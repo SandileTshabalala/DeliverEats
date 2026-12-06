@@ -26,9 +26,11 @@ const AdminRestaurants = lazy(() => import("./pages/admin/Restaurants"));
 const AdminSettings = lazy(() => import("./pages/admin/Settings"));
 const AdminReports = lazy(() => import("./pages/admin/Reports"));
 const AdminCategories = lazy(() => import("./pages/admin/Categories"));
+const AdminOrders = lazy(() => import("./pages/admin/Orders"));
 const RestaurantDashboard = lazy(() => import("./pages/restaurant/Dashboard"));
 const RestaurantOrders = lazy(() => import("./pages/restaurant/Orders"));
 const RestaurantMenus = lazy(() => import("./pages/restaurant/Menus"));
+const RestaurantPromotions = lazy(() => import("./pages/restaurant/Promotions"));
 const RestaurantSettings = lazy(() => import("./pages/restaurant/Settings"));
 const RestaurantTeam = lazy(() => import("./pages/restaurant/Team"));
 const RestaurantReports = lazy(() => import("./pages/restaurant/Reports"));
@@ -101,6 +103,7 @@ export default function AppRouter() {
         <Route path="payments" element={<PaymentSettings />} />
         <Route path="billing" element={<AdminBilling />} />
         <Route path="categories" element={<AdminCategories />} />
+        <Route path="orders" element={<AdminOrders />} />
         <Route path="restaurants" element={<AdminRestaurants />} />
         <Route path="reports" element={<AdminReports />} />
         <Route path="settings" element={<AdminSettings />} />
@@ -119,6 +122,7 @@ export default function AppRouter() {
         <Route path="dashboard" element={<RestaurantDashboard />} />
         <Route path="orders" element={<RestaurantOrders />} />
         <Route path="menus" element={<RestaurantMenus />} />
+        <Route path="promotions" element={<RestaurantPromotions />} />
         <Route path="team" element={<RestaurantTeam />} />
         <Route path="reports" element={<RestaurantReports />} />
         <Route path="settings" element={<RestaurantSettings />} />

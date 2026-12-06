@@ -35,6 +35,7 @@ interface Props {
 
 import { jwtDecode } from "jwt-decode";
 
+import { identify } from '../monitoring';
 interface JWTPayload {
   sub: string;
   role: string;
@@ -44,6 +45,8 @@ interface JWTPayload {
 export const AuthProvider: React.FC<Props> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [user, setUser] = useState<User | null>(null);
+  // error reports know which account (id and role only) to match a problem to an order
+  useEffect(() => { identify(user ? { id: user.id, role: String(user.role) } : null); }, [user]);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {

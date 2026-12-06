@@ -101,6 +101,13 @@ class Settings(BaseSettings):
     # Secret used to encrypt restaurants' PayFast keys in the database.
     ENCRYPTION_KEY: str | None = None
 
+    # Error reports (https://sentry.io). Empty = off. Each part (server, website,
+    # apps) can use its own Sentry project; this is the server's.
+    SENTRY_DSN: str | None = None
+    # 0 = errors only; 0.1 = also time 10% of requests (Sentry "performance")
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.0
+    APP_VERSION: str = "1.0.0"
+
     # Subscriptions. While this is False nothing is blocked, so existing
     # restaurants keep trading while you create plans and assign them.
     SUBSCRIPTIONS_ENFORCED: bool = False

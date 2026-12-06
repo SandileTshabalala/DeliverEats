@@ -22,6 +22,8 @@ export interface OrderDetails {
     payment_status?: string;
     payment_method?: string | null;
     items: { id?: string; name: string; quantity: number; price: number | string; options?: PickedOption[] | null }[];
+    discount_amount?: string | number;
+    promotion_title?: string | null;
 }
 
 interface Props {
@@ -150,6 +152,9 @@ const OrderDetailsModal = ({ order, onClose, actions }: Props) => {
                         </ul>
                         <dl className="text-sm space-y-1 border-t border-gray-800 pt-3">
                             <div className="flex justify-between text-gray-400"><dt>Food</dt><dd>{formatRand(subtotal)}</dd></div>
+                            {Number(order.discount_amount ?? 0) > 0 && (
+                                <div className="flex justify-between text-green-500"><dt>{order.promotion_title || 'Discount'}</dt><dd>-{formatRand(order.discount_amount!)}</dd></div>
+                            )}
                             <div className="flex justify-between text-gray-400"><dt>Delivery</dt><dd>{deliveryFee > 0 ? formatRand(deliveryFee) : 'Free'}</dd></div>
                             <div className="flex justify-between text-white font-bold text-base pt-1"><dt>Total</dt><dd>{formatRand(order.total_amount)}</dd></div>
                         </dl>

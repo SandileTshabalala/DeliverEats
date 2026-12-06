@@ -16,3 +16,4 @@ from .restaurant_delivery_settings import RestaurantDeliverySettings
 from .order_review import OrderReview
 from .platform_setting import PlatformSetting
 from .category import Category, RestaurantCategory
+from .promotion import Promotion

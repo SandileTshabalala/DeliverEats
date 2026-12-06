@@ -1,6 +1,10 @@
 from celery import Celery
 from app.core.config import settings
 
+from app.core import monitoring
+
+monitoring.start("worker")  # background jobs report their errors too
+
 celery_app = Celery(
     "lvovo_worker",
     broker=settings.CELERY_BROKER_URL,

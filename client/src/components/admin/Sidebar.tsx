@@ -1,7 +1,9 @@
 import React from 'react';
 import { APP_NAME } from '../../config/brand';
 import Logo from '../Logo';
-import { FileText as ReportsIcon, Tags } from 'lucide-react';
+import { FileText as ReportsIcon, Tags,
+    ShoppingBag
+} from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard,
@@ -22,6 +24,7 @@ interface SidebarProps {
 const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard' },
     { name: 'Users', icon: Users, path: '/admin/users' },
+    { name: 'Orders', icon: ShoppingBag, path: '/admin/orders' },
     { name: 'Restaurants', icon: Store, path: '/admin/restaurants' },
     { name: 'Categories', icon: Tags, path: '/admin/categories' },
     { name: 'Subscriptions', icon: CreditCard, path: '/admin/billing' },

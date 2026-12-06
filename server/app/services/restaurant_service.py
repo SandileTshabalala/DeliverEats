@@ -3,7 +3,7 @@ from app.core.cache import get_cache, set_cache
 from app.models.restaurant import Restaurant
 from app.schemas.restaurant import RestaurantCreate
 from app.services.subscription_service import is_restaurant_live
-from app.services import categories as cats, restaurant_info
+from app.services import categories as cats, promotions, restaurant_info
 
 async def get_restaurant(db: Session, restaurant_id: str):
     key = f"restaurant:{restaurant_id}"
@@ -24,7 +24,8 @@ def get_restaurant_by_id(db: Session, restaurant_id: str):
         return None
     return restaurant_info.public_dict(r, restaurant_info.ratings(db, r.id).get(r.id),
                                       restaurant_info.delivery_terms(db, [r.id]).get(r.id),
-                                      cats.names_by_restaurant(db, [r.id]).get(r.id))
+                                      cats.names_by_restaurant(db, [r.id]).get(r.id),
+                                      promotions.deals_by_restaurant(db, [r.id]).get(r.id))
 
 def create_restaurant(db: Session, payload: RestaurantCreate):
     restaurant = Restaurant(**payload.model_dump())  # ✅ Pydantic v2
@@ -38,8 +39,9 @@ def fetch_from_db(db: Session):
     scores = restaurant_info.ratings(db)  # one query for every restaurant
     fees = restaurant_info.delivery_terms(db)
     kinds = cats.names_by_restaurant(db)
+    deals = promotions.deals_by_restaurant(db)
     listed = [
-        restaurant_info.public_dict(r, scores.get(r.id), fees.get(r.id), kinds.get(r.id))
+        restaurant_info.public_dict(r, scores.get(r.id), fees.get(r.id), kinds.get(r.id), deals.get(r.id))
         for r in restaurants
         if is_restaurant_live(db, r)  # hidden while the subscription is suspended / expired
     ]

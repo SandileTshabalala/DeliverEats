@@ -15,7 +15,7 @@ from app.models.payment import Payment
 from app.models.restaurant import Restaurant
 from app.models.user_address import UserAddress
 from app.services import delivery_fee as delivery_fee_service
-from app.services import menu_options
+from app.services import menu_options, promotions
 from app.services import restaurant_info
 from app.services.delivery_service import assign_nearest_driver
 from app.services.driver_service import get_available_driver, on_driver_available
@@ -112,7 +112,8 @@ def get_order(db: Session, order_id: str):
     return db.query(Order).options(*ORDER_LOAD_OPTIONS).filter(Order.id == order_id).first()
 
 
-def price_order(db: Session, customer_id: str, restaurant_id: str, items: list, address_id: str = None) -> dict:
+def price_order(db: Session, customer_id: str, restaurant_id: str, items: list, address_id: str = None,
+                promo_code: str = None) -> dict:
     """
     Validate a basket and work out what it costs. Used both to show the customer
     a quote in the cart and to create the order, so the two can never disagree.
@@ -188,31 +189,53 @@ def price_order(db: Session, customer_id: str, restaurant_id: str, items: list, 
         db, restaurant_id, subtotal,
         address_snapshot.get("delivery_lat"), address_snapshot.get("delivery_lng"),
     )
-    delivery_fee = delivery["delivery_fee"]
+    # The restaurant's deal: a typed code, or the best automatic one (promotions.py)
+    deal = promotions.apply_best(db, restaurant_id, subtotal, delivery["delivery_fee"], customer_id, promo_code)
+    delivery_fee, discount, promotion = deal["delivery_fee"], deal["discount"], deal["promotion"]
+    # "Add R30 more for free delivery": only when no code was typed (the code decides the deal then)
+    nudge = None if promo_code else promotions.next_deal(
+        db, restaurant_id, subtotal, delivery["delivery_fee"], customer_id,
+        current_saving=discount + (delivery["delivery_fee"] - delivery_fee),
+    )
 
     return {
         "restaurant": restaurant,
         "lines": lines,
         "address_snapshot": address_snapshot,
         "subtotal": subtotal,
+        "discount": discount,
+        "promotion": promotion,
+        "promotion_title": promotion.title if promotion else None,
+        "promotion_summary": promotions.describe(promotion) if promotion else None,
+        "promo_code": promotion.code if promotion else None,
+        "next_deal": nudge,
         "delivery_fee": delivery_fee,
-        "total": (subtotal + delivery_fee).quantize(Decimal("0.01")),
+        "total": (subtotal - discount + delivery_fee).quantize(Decimal("0.01")),
         "distance_km": delivery["distance_km"],
-        "free_delivery": delivery["free_delivery"],
+        "free_delivery": delivery["free_delivery"] or (promotion is not None and promotion.kind == "free_delivery"),
         "free_delivery_over": delivery["free_delivery_over"],
     }
 
 
-def create_order(db: Session, customer_id: str, restaurant_id: str, items: list, address_id: str = None):
+def create_order(db: Session, customer_id: str, restaurant_id: str, items: list, address_id: str = None,
+                 promo_code: str = None):
     """Create an order for `customer_id`, priced by `price_order`."""
-    priced = price_order(db, customer_id, restaurant_id, items, address_id)
+    priced = price_order(db, customer_id, restaurant_id, items, address_id, promo_code)
     address_snapshot, total, delivery_fee = priced["address_snapshot"], priced["total"], priced["delivery_fee"]
+    promotion = priced["promotion"]
+    if promotion is not None:
+        # two customers must not both take the last use of a limited deal
+        promotions.lock_and_recheck(db, promotion, priced["subtotal"], customer_id)
 
     order = Order(
         customer_id=customer_id,
         restaurant_id=restaurant_id,
         total_amount=total,
         delivery_fee=delivery_fee,
+        discount_amount=priced["discount"],
+        promotion_id=promotion.id if promotion else None,
+        promotion_title=promotion.title if promotion else None,
+        promo_code=promotion.code if promotion else None,
         status=OrderStatus.PENDING,
         **address_snapshot
     )

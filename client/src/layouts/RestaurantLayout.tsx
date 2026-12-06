@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ThemeToggle from '../components/ThemeToggle';
 import { APP_NAME } from '../config/brand';
 import Logo from '../components/Logo';
-import { FileText as ReportsIcon } from 'lucide-react';
+import { FileText as ReportsIcon, BadgePercent } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { Link as ProfileLink } from 'react-router-dom';
 import { Outlet, NavLink } from 'react-router-dom';
@@ -26,6 +26,7 @@ const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard, path: '/restaurant/dashboard' },
   { name: 'Orders', icon: ShoppingBag, path: '/restaurant/orders' },
   { name: 'Menus', icon: UtensilsCrossed, path: '/restaurant/menus' },
+  { name: 'Promotions', icon: BadgePercent, path: '/restaurant/promotions' },
   { name: 'Team', icon: TeamIcon, path: '/restaurant/team' },
   { name: 'Reports', icon: ReportsIcon, path: '/restaurant/reports' },
   { name: 'Settings', icon: Settings, path: '/restaurant/settings' },

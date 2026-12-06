@@ -214,6 +214,15 @@ const Menu = () => {
                     )}
                     {restaurant?.description && <p className="text-gray-400 max-w-3xl">{restaurant.description}</p>}
                 </div>
+                {restaurant?.deals && restaurant.deals.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                        {restaurant.deals.map(deal => (
+                            <span key={deal.title} className="px-3 py-2 rounded-xl bg-brand-500/10 border border-brand-500/20 text-sm font-bold text-brand-500">
+                                {deal.title}: {deal.summary}
+                            </span>
+                        ))}
+                    </div>
+                )}
                 {restaurant && !isOpen && (
                     <p role="status" className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 font-bold text-sm">
                         {restaurant.name} is closed right now{restaurant.accepting_orders !== false && restaurant.opens_at ? ` and opens at ${formatClock(restaurant.opens_at)}` : ''}.

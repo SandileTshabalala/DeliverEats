@@ -26,6 +26,8 @@ class OrderCreate(BaseModel):
     restaurant_id: str
     items: List[OrderItemCreate] = Field(min_length=1)
     address_id: Optional[str] = None
+    # A restaurant's promo code; the discount is always worked out by the server
+    promo_code: Optional[str] = Field(default=None, max_length=30)
     # Accepted for backwards compatibility but IGNORED: the customer comes from
     # the token and the total is always recalculated from menu prices.
     customer_id: Optional[str] = None
@@ -34,6 +36,13 @@ class OrderCreate(BaseModel):
 
 class OrderQuote(BaseModel):
     subtotal: Decimal
+    # the restaurant's deal on this basket (0 = none)
+    discount: Decimal = Decimal("0")
+    promotion_title: Optional[str] = None
+    promotion_summary: Optional[str] = None
+    promo_code: Optional[str] = None
+    # "Add R30 more for free delivery": {"add", "title", "summary", "kind"}, or None
+    next_deal: Optional[dict] = None
     delivery_fee: Decimal
     total: Decimal
     # Approximate driving distance; None when the shop or the address has no location
@@ -87,6 +96,10 @@ class OrderRead(BaseModel):
     payment_method: Optional[str] = None
     # Paid online but cancelled (or paid twice): the restaurant must refund the customer
     refund_due: bool = False
+    # The restaurant's deal used on this order
+    discount_amount: Decimal = Decimal("0")
+    promotion_title: Optional[str] = None
+    promo_code: Optional[str] = None
     # The customer's own 1-5 rating of this order, once given
     my_rating: Optional[int] = None
 

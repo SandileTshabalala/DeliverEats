@@ -83,7 +83,7 @@ def delivery_terms(db: Session, restaurant_ids=None) -> Dict[str, dict]:
 
 
 def public_dict(restaurant: Restaurant, rating: Optional[Tuple[float, int]] = None, delivery: Optional[dict] = None,
-                categories: Optional[list] = None) -> dict:
+                categories: Optional[list] = None, deals: Optional[list] = None) -> dict:
     from decimal import Decimal
     average, count = rating or (None, 0)
     # restaurants that never set a fee charge the platform default
@@ -104,6 +104,8 @@ def public_dict(restaurant: Restaurant, rating: Optional[Tuple[float, int]] = No
         "closes_at": restaurant.closes_at,
         # order of the menu sections ("Mains", "Drinks"...) chosen by the restaurant
         "menu_sections": restaurant.menu_sections or [],
+        # running automatic deals ("10% off this weekend"); promo codes stay private
+        "deals": deals or [],
         "rating": average,
         "review_count": count,
         **delivery,

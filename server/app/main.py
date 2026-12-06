@@ -14,6 +14,9 @@ from contextlib import asynccontextmanager
 
 # Now import local modules
 from app.core.locger import logger,setup_logging
+from app.core import monitoring
+
+monitoring.start("api")  # error reports to Sentry, when SENTRY_DSN is set
 from app.core.redis import get_async_redis, get_sync_redis, close_redis_connections, check_redis_health
 from app.db.base import Base
 from app.db.session import engine
@@ -38,6 +41,8 @@ from app.routers.manage import router as manage_router
 from app.routers.platform import router as platform_router
 from app.routers.reports import router as reports_router
 from app.routers.categories import router as categories_router
+from app.routers.admin_orders import router as admin_orders_router
+from app.routers.promotions import router as promotions_router
 
 # Add the project root to Python path
 project_root = Path(__file__).parent.parent
@@ -94,11 +99,16 @@ async def lifespan(app: FastAPI):
                 ):
                     connection.execute(text(f"ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS {column}"))
                 for table, column in (
+                    ("orders", "discount_amount NUMERIC(10, 2) NOT NULL DEFAULT 0"),
+                    ("orders", "promotion_id VARCHAR REFERENCES promotions(id) ON DELETE SET NULL"),
+                    ("orders", "promotion_title VARCHAR(80)"),
+                    ("orders", "promo_code VARCHAR(20)"),
                     ("menu_items", "section VARCHAR(40)"),
                     ("menu_items", "options JSON"),
                     ("order_items", "options JSON"),
                 ):
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column}"))
+                connection.execute(text("CREATE INDEX IF NOT EXISTS ix_orders_promotion_id ON orders (promotion_id)"))
                 for column in (
                     "ozow_enabled BOOLEAN NOT NULL DEFAULT FALSE",
                     "ozow_site_code VARCHAR",
@@ -206,6 +216,8 @@ app.include_router(manage_router, prefix="/api/v1")
 app.include_router(platform_router, prefix="/api/v1")
 app.include_router(reports_router, prefix="/api/v1")
 app.include_router(categories_router, prefix="/api/v1")
+app.include_router(admin_orders_router, prefix="/api/v1")
+app.include_router(promotions_router, prefix="/api/v1")
 
 # Uploaded restaurant logos
 from fastapi.staticfiles import StaticFiles  # noqa: E402

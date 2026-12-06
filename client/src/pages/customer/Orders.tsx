@@ -53,6 +53,8 @@ interface Order {
     my_rating?: number | null;
     /** paid online, then cancelled: the restaurant has been asked to refund it */
     refund_due?: boolean;
+    discount_amount?: string | number;
+    promotion_title?: string | null;
     restaurant?: { id: string; name: string; contact_phone?: string | null } | null;
 }
 
@@ -378,6 +380,12 @@ const Orders = () => {
                                                             </li>
                                                         ))}
                                                     </ul>
+                                                    {Number(order.discount_amount ?? 0) > 0 && (
+                                                        <p className="flex justify-between px-4 text-sm font-bold text-green-500">
+                                                            <span>{order.promotion_title || 'Discount'}</span>
+                                                            <span>-{formatRand(order.discount_amount!)}</span>
+                                                        </p>
+                                                    )}
                                                 </div>
 
                                                 {/* Where the order is */}

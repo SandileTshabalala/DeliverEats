@@ -23,6 +23,8 @@ export interface Restaurant {
     free_delivery_over?: string | null;
     /** order of the menu sections, as the restaurant arranged them */
     menu_sections?: string[] | null;
+    /** running automatic deals ("10% off") */
+    deals?: { title: string; summary: string; ends_at: string | null }[] | null;
 }
 
 export interface MenuItem {
